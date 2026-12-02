@@ -1,35 +1,44 @@
-# Transaction Monitor (synthetic data)
+# Transaction Monitor
 
-A small dashboard that flags unusually large transactions for review.
+A system that flags unusually large transactions and alerts a reviewer by email. All names and amounts are fake, invented for practice.
 
-**Live demo:** https://transaction-monitor-rhjrgv8qxkkbmeo3potuia.streamlit.app/
-(The free host puts apps to sleep when unused. If it says asleep, click the wake-up button.)
+**Live dashboard:** https://transaction-monitor-rhjrgv8qxkkbmeo3potuia.streamlit.app/
+(Free hosting puts unused apps to sleep. If it says asleep, click the wake-up button.)
 
-## What it does
+## The problem
+Reviewing large numbers of records by hand is slow, and the risky ones can be missed. This project surfaces them automatically and notifies a person.
 
-* Stores customers and transactions in a SQLite database
-* Joins the two tables to show who made each transaction
-* Lets you move a slider to change the flag limit and see the flagged list and a chart update
+## How it works
+
+New transaction -> FastAPI (POST /transactions) -> SQLite database
+                                    |
+                                    +-> over the limit? -> Make.com webhook -> Gmail alert
+
+Streamlit dashboard <- SQLite database
+
+
+## Features
+- REST API with endpoints to list flagged transactions (adjustable limit) and add new ones
+- Database with customers and transactions, joined with SQL
+- Dashboard with a limit slider, flagged table and chart
+- Automatic email alert for flagged transactions
+- Alert script that records network failures instead of crashing
+- Automated tests (pytest) using a temporary database and a mocked webhook
 
 ## Built with
+Python, FastAPI, SQLite, pandas, Streamlit, pytest, Make.com, Git/GitHub
 
-Python, SQL (SQLite), pandas, Streamlit
+## Run it locally
 
-## Note
+pip install -r requirements.txt -r requirements-dev.txt
+python -m streamlit run app.py
+python -m uvicorn api:app --reload
+python -m pytest -v
 
-All names and amounts are fake, invented for practice. No real customer data is used.
+Alerts need a `webhook_url.txt` file containing your own Make.com webhook URL. It is not included in this repository.
 
-
-
-\## Alerts
-
-`send\_alerts.py` reads flagged transactions from the database and sends each one to a Make.com webhook. A Make scenario then emails an alert with the transaction ID, customer, city and amount.
-
-
-
-\- Flow: SQLite -> Python -> webhook -> Make -> Gmail
-
-\- Handles network errors without crashing (it records failures and continues)
-
-\- The webhook URL is stored in a local file that is not in this repository
-
+## Limits and next steps
+- Fake data only; the flag rule is a single threshold
+- No authentication on the API
+- SQLite is fine for a demo, not for production
+- Next: deploy the API, add authentication, move to PostgreSQL
